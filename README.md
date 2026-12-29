@@ -42,25 +42,36 @@
 
 ## 4. 编译与验证
 
-本机**没有 west / Zephyr 环境**，无法本地编译；所有验证须走 GitHub Actions（`.github/workflows/build.yaml` 调 ZMK 官方 `build-user-config.yml`，`config_path: config`）。`build.yaml` 定义两个产物：
+本机**没有 west / Zephyr 环境**，所有编译走 GitHub Actions（`.github/workflows/build.yaml` 调 ZMK 官方 `build-user-config.yml`，`config_path: config`）。
 
-- `xiao_ble//zmk` + `paw3950_mouse` → `PixArt-PAW3950DM-T5QU-mouse-ESB`
-- `xiao_ble//zmk` + `paw3950_dongle` → `PixArt-PAW3950DM-T5QU-dongle-ESB-roundLCD`
+新仓库：**https://github.com/latincompass/PixArt-PAW3950DM-T5QU-ESB**（`main`）。workflow 的 `on:` 含 `push` 和 `workflow_dispatch`，push 会直接触发编译，也可用 `workflow_dispatch`（HTTP 204）手动重跑。
 
-新仓库已建：**https://github.com/latincompass/PixArt-PAW3950DM-T5QU-ESB**（`main` 分支）。本仓库 workflow 的 `on:` 含 `push` 和 `workflow_dispatch`，push 会直接触发编译；也可用 `workflow_dispatch`（HTTP 204）手动重跑。产物为各 shield 对应的 `artifact-*` 与合并后的 `firmware`。刷机时 Dongle 只刷 `paw3950_dongle` 那个 uf2，**绝不要刷 settings_reset**。
+**编译结果：已通过。** 最终 commit `3c283ec`，run `52420983369` → `success`，四个 job（Fetch Build Keyboards / 鼠标 Build / 圆屏 Dongle Build / Merge Output Artifacts）全部成功。产物 `firmware` 里只有两个 uf2，已放在本目录 `output/`：
 
-## 5. 尚未验证的风险（如实列出，不保证"一模一样成功"）
+| 固件 | 大小 | SHA256 |
+|---|---|---|
+| `PixArt-PAW3950DM-T5QU-mouse-ESB.uf2` | 190976 | `5df7dbb1…` |
+| `PixArt-PAW3950DM-T5QU-dongle-ESB-roundLCD.uf2` | 610304 | `fda40035…` |
 
-1. **「ESB + 圆屏」组合作者没跑通过**：badjeff 的 `donki36_dongle.conf` 里 `prospector-zmk-module` 是注释状态，`donki36_donglx` 用 xiao_ble 但 overlay 无 display 节点。本方案是首次把已验证圆屏 overlay 接到 ESB dongle 上。
-2. **射频时隙与显示争用**：ESB 靠 MPSL 时隙访问 radio，LVGL 圆屏用 SPI3 + 专用显示线程；`CONFIG_ZMK_BLE=n` 时是否仍需 MPSL 会话、中断优先级与显示刷新是否互相干扰，需编译 + 实机确认。
-3. **input-split 消息完整性**：ESB transport 理论上实现了 ZMK split transport 接口（Kconfig 里 `ZMK_SPLIT_ESB_PRIORITY` 即 transport 优先级），但 `zmk,input-split` 的 relay 在 ESB 下能否完整传递 input 事件、GUI 的 CPS/POLL 统计是否仍准确，未经实机验证。
-4. **版本 pin**：`badjeff/zmk main` 是滚动分支，与 NCS 3.1.1 / ZMK 0.4 的配套关系可能随上游提交变化；出问题时应把 revision 固定到已验证的 commit。
+编译过程中修掉三处问题（均只改本新文件夹）：
+1. `fault_recovery.c` 里未使用的 `#include <zmk/scanner_core.h>` — 该头来自未引入的 `prospector-zmk-module`，删除后不影响任何有效代码；
+2. `CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS` 未设值 → `.config` 出现空值行、生成的 `configs.c` 汇编报 `missing expression`；显式设为 `1`（badjeff 参考设 4，本方案单鼠标用 1）；
+3. README 里"push 不触发编译"的旧经验只适用于 `Best-zmk-config-prospector`，本仓库 push 会触发。
+
+**绝不要刷 settings_reset**；`output/` 里也确实没有这个文件。
+
+## 5. 仍待实机验证的风险（编译通过 ≠ 一模一样成功）
+
+1. **「ESB + 圆屏」组合作者没跑通过**：badjeff 的 `donki36_dongle.conf` 里 `prospector-zmk-module` 是注释状态，`donki36_donglx` 用 xiao_ble 但 overlay 无 display 节点。本方案首次把已验证圆屏 overlay 接到 ESB dongle 上，编译链路已打通，实机仍待确认。
+2. **射频时隙与显示争用**：ESB 靠 MPSL 时隙访问 radio，LVGL 圆屏用 SPI3 + 专用显示线程；中断优先级与显示刷新是否互相干扰，只能实机确认。
+3. **input-split 消息完整性**：`zmk,input-split` 的 relay 在 ESB transport 下能否完整传递 input 事件、GUI 的 CPS/POLL 统计是否仍准确，未经实机验证。
+4. **版本 pin**：`badjeff/zmk main` 是滚动分支，与 NCS 3.1.1 / ZMK 0.4 的配套关系可能随上游提交变化；出问题时应把 revision 固定到已验证的 commit（本次成功编译对应 `badjeff/zmk main` 当时 HEAD）。
 5. **PAW3950 驱动是闭源 NDA 库**，只保证 nRF52840；寄存器和 CPI 行为不可自行修改。
 
-## 6. 刷机顺序（编译通过后）
+## 6. 刷机顺序
 
-1. 鼠标 XIAO BLE 刷 `paw3950_mouse` 固件；
-2. 接收器 XIAO BLE 刷 `paw3950_dongle` 固件；
+1. 鼠标 XIAO BLE 刷 `output/PixArt-PAW3950DM-T5QU-mouse-ESB.uf2`；
+2. 接收器 XIAO BLE 刷 `output/PixArt-PAW3950DM-T5QU-dongle-ESB-roundLCD.uf2`；
 3. 上电，两侧按预定义 ESB 地址自动建链，无需配对操作、无需刷鼠标侧清 bond；
 4. 圆屏应显示左右键 / 滚轮 / 侧键 / 层 / 电量 / POLL / CPS 等既有 GUI 元素。
 

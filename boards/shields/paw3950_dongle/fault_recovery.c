@@ -33,7 +33,11 @@
 #include <zephyr/task_wdt/task_wdt.h>
 #endif
 
-#include <zmk/scanner_core.h>
+/* NOTE (PixArt PAW3950DM-T5QU ESB config): the original scanner-core
+ * header is not included here. This build does not pull in
+ * prospector-zmk-module, and none of the scanner_core symbols are used by
+ * this file's active code (the task-wdt section is compiled out because
+ * CONFIG_PROSPECTOR_SCANNER_TASK_WATCHDOG is not set). */
 #include "fault_recovery.h"
 
 LOG_MODULE_REGISTER(fault_recovery, LOG_LEVEL_INF);

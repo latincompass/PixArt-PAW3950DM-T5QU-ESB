@@ -47,9 +47,7 @@
 - `xiao_ble//zmk` + `paw3950_mouse` → `PixArt-PAW3950DM-T5QU-mouse-ESB`
 - `xiao_ble//zmk` + `paw3950_dongle` → `PixArt-PAW3950DM-T5QU-dongle-ESB-roundLCD`
 
-按已验证方案的经验，**push 事件不触发该 reusable workflow，需 `workflow_dispatch`**（HTTP 204）手动触发，产物在 `firmware` artifact 里。刷机时 Dongle 只刷 `paw3950_dongle` 那个 uf2，**绝不要刷 settings_reset**。
-
-要跑编译需新建一个 GitHub 仓库（现有仓库一个都不动），仓库名建议带 `PixArt-PAW3950DM-T5QU` 备注，然后 `workflow_dispatch` 触发。
+新仓库已建：**https://github.com/latincompass/PixArt-PAW3950DM-T5QU-ESB**（`main` 分支）。本仓库 workflow 的 `on:` 含 `push` 和 `workflow_dispatch`，push 会直接触发编译；也可用 `workflow_dispatch`（HTTP 204）手动重跑。产物为各 shield 对应的 `artifact-*` 与合并后的 `firmware`。刷机时 Dongle 只刷 `paw3950_dongle` 那个 uf2，**绝不要刷 settings_reset**。
 
 ## 5. 尚未验证的风险（如实列出，不保证"一模一样成功"）
 

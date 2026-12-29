@@ -1,2 +1,6 @@
 # Local firmware deliverables (built by GitHub Actions, downloaded here)
 output/
+
+# Offline backup of the closed-source PAW3950 driver (PixArt NDA, no LICENSE).
+# Local use only - NEVER commit this to a public repository.
+_backup/

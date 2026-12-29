@@ -1,0 +1,57 @@
+# PixArt PAW3950DM-T5QU - ESB split transport stack
+#
+# Derived from badjeff/zmk-config @ esb-shield-only (config/west.yml), reduced
+# to the modules this build actually needs. Note that badjeff's own manifest
+# has `prospector-zmk-module` COMMENTED OUT; this config does not need it
+# because the round LCD is described directly in our shield overlay using
+# Zephyr's built-in `zephyr,mipi-dbi-spi` + `sitronix,st7789v` drivers.
+manifest:
+  remotes:
+    - name: badjeff
+      url-base: https://github.com/badjeff
+    - name: nrfconnect
+      url-base: https://github.com/nrfconnect
+
+  projects:
+    # badjeff's ZMK fork carries the mouse-key behaviours AND is the exact
+    # same fork the proven BLE-GATT xiao_ble+PMW3610 project uses. This is
+    # what lets the ESB transport and the existing GUI share one ZMK base.
+    - name: zmk
+      remote: badjeff
+      revision: main
+      import: app/west.yml
+
+    # ESB split transport (replaces ZMK_SPLIT_BLE)
+    - name: zmk-feature-split-esb
+      remote: badjeff
+      revision: main
+
+    # NCS 3.1.1 stack required by the ESB module (MPSL timeslots, crypto)
+    - name: sdk-nrf
+      remote: badjeff
+      revision: v3.1-branch+zmk-fixes
+      path: nrf
+    - name: nrfxlib
+      remote: nrfconnect
+      revision: v3.1-branch
+      repo-path: sdk-nrfxlib
+      path: nrfxlib
+    - name: oberon-psa-crypto
+      remote: nrfconnect
+      revision: ncs-v3.1.1
+      repo-path: sdk-oberon-psa-crypto
+      path: modules/crypto/oberon-psa-crypto
+    - name: mbedtls
+      remote: nrfconnect
+      revision: ncs-v3.1.1
+      repo-path: sdk-mbedtls
+      path: modules/crypto/mbedtls
+
+    # Closed-source PixArt PAW3950 driver wrapper (NDA static library,
+    # built for nRF52840 / Xiao BLE only)
+    - name: zmk-paw3950-driver
+      remote: badjeff
+      revision: main
+
+  self:
+    path: config

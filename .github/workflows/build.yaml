@@ -1,0 +1,14 @@
+# PixArt PAW3950DM-T5QU - build both ESB halves (mouse + round-LCD dongle).
+# workflow_dispatch is required: the reusable ZMK workflow does not fire on push.
+name: Build PixArt PAW3950DM-T5QU ESB
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
+    with:
+      config_path: config

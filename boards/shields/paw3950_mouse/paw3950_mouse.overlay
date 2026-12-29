@@ -1,0 +1,35 @@
+/*
+ * PixArt PAW3950DM-T5QU - ESB mouse overlay, split PERIPHERAL
+ *
+ * Reuses the proven 3x3 key matrix + EC11 encoder wiring, swaps the PMW3610
+ * sensor for the PAW3950, and binds pd0 to a zmk,input-split device so motion
+ * events are forwarded to the round-display dongle. Key positions are
+ * forwarded by the split transport automatically.
+ *
+ * ESB static addressing means there is NO pairing / bond / LTK: power both
+ * sides on and the link comes up on the predefined address.
+ */
+
+#include "paw3950_mouse.dtsi"
+#include "paw3950_sensor.dtsi"
+
+/ {
+    /* MUST be byte-identical to paw3950_dongle.overlay */
+    esb_split {
+        compatible = "zmk,esb-split";
+        base-addr-0 = <0x89 0xB4 0xB9 0x6A>;
+        base-addr-1 = <0x19 0x89 0x06 0x04>;
+        addr-prefix = <0xE7 0xC2 0xC3 0xC4 0xC5 0xC6 0xC7 0xC8>;
+    };
+
+    split_inputs {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        mou0_split: mou0_split@0 {
+            compatible = "zmk,input-split";
+            reg = <0>;
+            device = <&pd0>;
+        };
+    };
+};

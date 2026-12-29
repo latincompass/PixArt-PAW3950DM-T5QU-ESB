@@ -1,0 +1,9 @@
+file_format: "1"
+id: paw3950_dongle
+name: PixArt PAW3950DM-T5QU ESB dongle (round LCD)
+type: shield
+url: https://github.com/latincompass/Best-zmk-config-prospector
+requires: [xiao_ble]
+exposes: []
+features:
+  - keys

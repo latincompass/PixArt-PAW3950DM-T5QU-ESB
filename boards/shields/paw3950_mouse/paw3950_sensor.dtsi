@@ -1,0 +1,59 @@
+/*
+ * PixArt PAW3950DM-T5QU sensor wiring for Seeed XIAO BLE (nRF52840)
+ *
+ * Pinout follows badjeff's donki36_mou3_paw3950.dtsi, which is the config
+ * used with the PAW3950/PAW3395 breakout board (paw3395-pcb):
+ *   SPI2: SCK P1.13 / MOSI P1.15 / MISO P1.14 @ 4MHz
+ *   CS  : P1.12        IRQ: P1.11 (active low, pull-up)
+ *   cpi : 1650         invert-x
+ * The PAW3950 driver is a closed PixArt NDA static library exposed by the
+ * badjeff/zmk-paw3950-driver module as compatible "pixart,paw3950".
+ */
+
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+&pinctrl {
+    spi2_default: spi2_default {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
+                    <NRF_PSEL(SPIM_MOSI, 1, 15)>,
+                    <NRF_PSEL(SPIM_MISO, 1, 14)>;
+        };
+    };
+    spi2_sleep: spi2_sleep {
+        group1 {
+            psels = <NRF_PSEL(SPIM_SCK, 1, 13)>,
+                    <NRF_PSEL(SPIM_MOSI, 1, 15)>,
+                    <NRF_PSEL(SPIM_MISO, 1, 14)>;
+            low-power-enable;
+        };
+    };
+};
+
+/* Release P1.11 / P1.12 from xiao_ble-pinctrl.dtsi for IRQ and CS */
+&uart0 {
+    status = "disabled";
+};
+
+&spi2 {
+    compatible = "nordic,nrf-spim";
+    status = "okay";
+    pinctrl-0 = <&spi2_default>;
+    pinctrl-1 = <&spi2_sleep>;
+    pinctrl-names = "default", "sleep";
+    cs-gpios = <&gpio1 12 GPIO_ACTIVE_LOW>;
+
+    pd0: pd@0 {
+        compatible = "pixart,paw3950";
+        status = "okay";
+        label = "PixArt PAW3950DM-T5QU";
+        reg = <0>;
+        spi-max-frequency = <4000000>;
+        irq-gpios = <&gpio1 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        cpi = <1650>;
+        invert-x;
+        evt-type = <INPUT_EV_REL>;
+        x-input-code = <INPUT_REL_X>;
+        y-input-code = <INPUT_REL_Y>;
+    };
+};

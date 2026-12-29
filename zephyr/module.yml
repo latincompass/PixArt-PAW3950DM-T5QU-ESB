@@ -1,0 +1,5 @@
+build:
+  # PixArt PAW3950DM-T5QU - ESB split mouse + round-display dongle
+  settings:
+    board_root: .
+    snippet_root: .

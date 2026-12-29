@@ -1,0 +1,10 @@
+# PixArt PAW3950DM-T5QU - ESB split mouse + round-display dongle
+# Both sides use Seeed Studio XIAO BLE (nRF52840).
+---
+include:
+  - board: xiao_ble//zmk
+    shield: paw3950_mouse
+    artifact-name: PixArt-PAW3950DM-T5QU-mouse-ESB
+  - board: xiao_ble//zmk
+    shield: paw3950_dongle
+    artifact-name: PixArt-PAW3950DM-T5QU-dongle-ESB-roundLCD

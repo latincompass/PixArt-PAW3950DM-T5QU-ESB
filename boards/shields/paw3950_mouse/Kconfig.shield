@@ -1,0 +1,3 @@
+# PixArt PAW3950DM-T5QU - ESB mouse (split PERIPHERAL)
+config SHIELD_PAW3950_MOUSE
+    def_bool $(shields_list_contains,paw3950_mouse)

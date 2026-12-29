@@ -1,0 +1,39 @@
+# PixArt PAW3950DM-T5QU - split PERIPHERAL mouse
+# ESB transport is enabled in paw3950_mouse.conf (not here, to avoid Kconfig
+# "assigned y but got n" warnings that ZMK CI treats as fatal).
+# Copyright (c) 2026
+# SPDX-License-Identifier: MIT
+
+if SHIELD_PAW3950_MOUSE
+
+config ZMK_KEYBOARD_NAME
+    default "PixArt PAW3950DM-T5QU Mouse"
+
+config ZMK_SPLIT
+    default y
+
+config ZMK_SPLIT_ROLE_CENTRAL
+    default n
+
+config ZMK_POINTING
+    default y
+
+# PAW3950 over SPI
+config SPI
+    default y
+
+config PINCTRL
+    default y
+
+config INPUT
+    default y
+
+config PAW3950
+    default y
+
+# EC11 scroll encoder (EC11_TRIGGER_GLOBAL_THREAD is a choice symbol:
+# set it in .conf, not as a Kconfig default, or CI fails the build).
+config EC11
+    default y
+
+endif

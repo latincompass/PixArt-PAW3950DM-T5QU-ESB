@@ -1,0 +1,134 @@
+/*
+ * PixArt PAW3950DM-T5QU - ESB round-display dongle keymap (split CENTRAL).
+ *
+ * Copied from the proven xiao_ble+PMW3610 BLE-GATT central keymap; only BLE
+ * behaviours were removed (ESB has CONFIG_ZMK_BLE=n). The physical keys are
+ * on the PAW3950 mouse peripheral; the ESB split transport forwards their
+ * key positions and this central keymap turns them into HID mouse buttons.
+ * Same 9-key / 4-layer layout, so behaviour is unchanged - HID is emitted
+ * by the dongle over USB.
+ *
+ *   Top view of key positions:
+ *      0   1   2     L / MSC / output
+ *      3   4   5     M / MB5 / MB5
+ *      6   7   8     R / MB4 / MB4
+ */
+
+/* Keep all behaviours compiled so the &mkp mouse-key behaviour from
+ * badjeff's fork is available for the HID buttons below. */
+#define ZMK_BEHAVIORS_KEEP_ALL
+
+#include <behaviors.dtsi>
+#include <behaviors/mouse_keys.dtsi>
+/* mouse_key_toggle.dtsi lives in the separate zmk-behavior-mouse-key-toggle
+ * module, which this config does not pull in. Only &mkp is used below, so it
+ * is intentionally not included. */
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/outputs.h>
+#include <dt-bindings/zmk/pointing.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+#define DEF 0
+#define UNL 1
+#define LHB 2
+#define MSC 3
+
+/ {
+    /* ---- Scroll wheel behaviour chain (mirrors the standalone mouse) -----
+     * The EC11 encoder lives on the peripheral. Its sensor events arrive over
+     * the split link and are handled HERE on the central by `sensor-bindings`.
+     * Without this chain the wheel does nothing, even though the encoder and
+     * the split transport are fine.
+     *   rot_enc (sensor-rotate) -> ec_s (input-two-axis) -> INPUT_REL_WHEEL
+     *   -> pointing input listener -> HID wheel report over USB.
+     */
+    behaviors {
+        ec_s: mouse_scroll {
+            compatible = "zmk,behavior-input-two-axis";
+            #binding-cells = <1>;
+            trigger-period-ms = <12>;
+            x-input-code = <INPUT_REL_HWHEEL>;
+            y-input-code = <INPUT_REL_WHEEL>;
+            time-to-max-speed-ms = <177>;
+            acceleration-exponent = <0>;
+        };
+        rot_enc: sensor_rotate {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&ec_s MOVE_Y(-37)>, <&ec_s MOVE_Y(37)>;
+            tap-ms = <65>;
+        };
+    };
+
+    /* ec_s raises INPUT_REL_WHEEL on its own device. mou0_listener in the
+     * shield overlay only listens to &mou0_split (PMW motion), so without
+     * this listener the encoder events never reach the HID mouse report. */
+    ec_s_listener: ec_s_listener {
+        compatible = "zmk,input-listener";
+        status = "okay";
+        device = <&ec_s>;
+    };
+
+    /* Split EC11 events arrive at sensor_index 0. A disabled mock sensor
+     * establishes that index so forwarded events reach the default layer's
+     * rot_enc binding on the central. */
+    mock_scroll: mock_scroll {
+        compatible = "zmk,sensor-encoder-mock";
+        status = "disabled";
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&mock_scroll>;
+        triggers-per-rotation = <20>;
+    };
+
+    keymap {
+        compatible = "zmk,keymap";
+
+        default_layer {
+            display-name = "Default";
+            bindings = <
+                &mkp LCLK       &mo MSC         &trans
+                &mkp MCLK       &mkp MB5        &mkp MB5
+                &mkp RCLK       &mkp MB4        &mkp MB4
+            >;
+            sensor-bindings = <&rot_enc>;
+        };
+
+        unlimited_layer {
+            display-name = "Unlimited";
+            bindings = <
+                &trans  &trans  &trans
+                &trans  &trans  &trans
+                &trans  &trans  &trans
+            >;
+            sensor-bindings = <&rot_enc>;
+        };
+
+        left_hand_layer {
+            display-name = "Left Hand";
+            bindings = <
+                &mkp RCLK       &trans  &trans
+                &mkp MCLK       &trans  &trans
+                &mkp LCLK       &trans  &trans
+            >;
+            sensor-bindings = <&rot_enc>;
+        };
+
+        /* CONFIG_ZMK_BLE=n on the ESB dongle, so zmk,behavior-bt does not
+         * exist and &bt bindings would fail devicetree resolution. Keep the
+         * 9 positions / 4 layers identical so peripheral key positions map
+         * exactly as they did on the proven BLE-GATT build. */
+        MSC_layer {
+            display-name = "Scroll";
+            bindings = <
+                &trans  &trans  &trans
+                &trans  &trans  &trans
+                &trans  &trans  &trans
+            >;
+            sensor-bindings = <&rot_enc>;
+        };
+    };
+};
